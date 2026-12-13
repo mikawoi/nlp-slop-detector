@@ -59,3 +59,9 @@ def threshold(y,s):
     p,r,t = precision_recall_curve(y,s)
     f = 2*p*r/(p+r+1e-12)
     return float(t[f[:-1].argmax()])
+
+
+def predict(m,texts):
+    a = m['style'].predict_proba(features(texts))[:,1]
+    b = m['tfidf'].predict_proba(char_counts(texts))[:,1]
+    return .6*a+.4*b

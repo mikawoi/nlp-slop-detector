@@ -9,8 +9,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from concurrent.futures import ThreadPoolExecutor
 
-out = Path('cache')
-out.mkdir(exist_ok=True)
+out = Path('data/cache')
+out.mkdir(parents=True, exist_ok=True)
 
 def crawl(lang):
     import pyarrow.parquet as pq
@@ -78,7 +78,7 @@ def neural():
     torch.manual_seed(42)
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     print(dev,torch.__version__,flush=True)
-    data = pd.read_parquet('public.parquet')
+    data = pd.read_parquet('data/official/public.parquet')
     texts = data.text.str.strip().str[:1100].tolist()
     def load(name,cls):
         print(name,flush=True)

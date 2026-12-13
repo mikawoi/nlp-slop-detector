@@ -2,9 +2,9 @@ import pandas as pd
 import numpy as np
 from scipy.stats import norm
 from threadpoolctl import threadpool_limits
-from train import public
-from model import features,char_counts,train_model,threshold
-from predict import predict
+from src.train import public
+from src.model import features,char_counts,train_model,threshold
+from src.model import predict
 
 def wilson(x,n):
     z = norm.ppf(1-.05/6)
@@ -41,7 +41,7 @@ def make_shares(cc,cal):
                 q = hit/n
                 lo,hi = interval(hit,n,fp,len(h),tp,len(g))
                 rows.append([year,lang,domain,n,q,estimate(q,fpr,tpr),lo,hi])
-    pd.DataFrame(counts,columns='lang fp neg tp pos fpr tpr'.split()).to_csv('results/calibration.csv',index=False)
+    pd.DataFrame(counts,columns='lang fp neg tp pos fpr tpr'.split()).to_csv('reports/prevalence/calibration.csv',index=False)
     return pd.DataFrame(rows,columns='year lang domain n_docs raw_share corrected_share ci_low ci_high'.split())
 
 def initial(d,cc):
@@ -62,12 +62,12 @@ def initial(d,cc):
     print('CC threshold:',t)
     cal['pred'] = (predict(m,cal.text)>=t).astype(int)
     cc['pred'] = (np.concatenate([predict(m,cc.text.iloc[i:i+200]) for i in range(0,len(cc),200)])>=t).astype(int)
-    cc[['id','lang','year','domain','pred']].to_parquet('results/cc_pred.parquet',index=False)
-    cal[['id','label','lang','pred']].to_csv('results/cal_pred.csv',index=False)
+    cc[['id','lang','year','domain','pred']].to_parquet('data/predictions/cc_pred.parquet',index=False)
+    cal[['id','label','lang','pred']].to_csv('data/predictions/cal_pred.csv',index=False)
     res = make_shares(cc,cal)
-    res.to_csv('results/cc_public_only.csv',index=False)
+    res.to_csv('reports/prevalence/cc_public_only.csv',index=False)
     from shutil import copyfile
-    copyfile('results/calibration.csv','results/first_calibration.csv')
+    copyfile('reports/prevalence/calibration.csv','reports/prevalence/first_calibration.csv')
     print(res[res.domain=='ALL'].round(3).to_string(index=False))
     return res
 
@@ -113,17 +113,17 @@ def study_cc(d,cc):
     print('CC threshold:',round(t,4))
     cal['pred'] = (predict(m,cal.text)>=t).astype(int)
     cc['pred'] = (np.concatenate([predict(m,cc.text.iloc[i:i+200]) for i in range(0,len(cc),200)])>=t).astype(int)
-    cc[['id','lang','year','domain','pred']].to_parquet('results/cc_pred.parquet',index=False)
-    cal[['id','label','lang','pred']].to_csv('results/cal_pred.csv',index=False)
+    cc[['id','lang','year','domain','pred']].to_parquet('data/predictions/cc_pred.parquet',index=False)
+    cal[['id','label','lang','pred']].to_csv('data/predictions/cal_pred.csv',index=False)
     res = make_shares(cc,cal)
-    res.to_csv('cc_share.csv',index=False)
+    res.to_csv('reports/prevalence/cc_share.csv',index=False)
     by_topic = cc.assign(domain=cc.text.map(topic))
-    make_shares(by_topic,cal).to_csv('results/cc_topics.csv',index=False)
+    make_shares(by_topic,cal).to_csv('reports/prevalence/cc_topics.csv',index=False)
     print(res[res.domain=='ALL'].round(3).to_string(index=False))
     return res
 
 if __name__=='__main__':
     with threadpool_limits(2):
-        cc = pd.concat([pd.read_parquet('cache/'+l+'.parquet') for l in ['en','ru']])
+        cc = pd.concat([pd.read_parquet('data/cache/'+l+'.parquet') for l in ['en','ru']])
         initial(public(),cc)
         study_cc(public(),cc)

@@ -5,12 +5,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 from threadpoolctl import threadpool_limits
-from model import features,char_counts
-
-def predict(m,texts):
-    a = m['style'].predict_proba(features(texts))[:,1]
-    b = m['tfidf'].predict_proba(char_counts(texts))[:,1]
-    return .6*a+.4*b
+from src.model import predict
 
 def main():
     parser = argparse.ArgumentParser()

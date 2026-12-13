@@ -1,13 +1,13 @@
 """Сверка отчётных метрик на отложенных прогнозах."""
 import numpy as np
 import pandas as pd
-from evaluate import evaluate
-from train import public
+from src.official.evaluate import evaluate
+from src.train import public
 
 def verify():
     data = public()
-    oof = pd.read_csv('results/oof.csv',dtype={'id':str})
-    saved = pd.read_csv('results/metrics.csv').set_index('method')
+    oof = pd.read_csv('data/predictions/oof.csv',dtype={'id':str})
+    saved = pd.read_csv('reports/training/metrics.csv').set_index('method')
     assert set(oof.method)==set(saved.index)
     assert data.groupby('group_id').fold.nunique().max()==1
     for name,p in oof.groupby('method'):
@@ -21,8 +21,8 @@ def verify():
             print('PR-AUC, 95%',scores['pr_auc_ci95'])
             print('ROC-AUC, 95%',scores['roc_auc_ci95'])
             print(pd.crosstab(data.label,p.set_index('id').loc[data.id,'pred'].to_numpy()))
-            p[['id','score','pred']].to_csv('results/oof_blend.csv',index=False)
-    for path in ['cc_share.csv','results/cc_topics.csv']:
+            p[['id','score','pred']].to_csv('data/predictions/oof_blend.csv',index=False)
+    for path in ['reports/prevalence/cc_share.csv','reports/prevalence/cc_topics.csv']:
         a = pd.read_csv(path)
         assert list(a)=='year lang domain n_docs raw_share corrected_share ci_low ci_high'.split()
         assert a.notna().all().all() and not a.duplicated(['year','lang','domain']).any()

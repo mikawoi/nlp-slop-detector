@@ -3,13 +3,13 @@ import joblib
 import pandas as pd
 import numpy as np
 from scipy import sparse
-from evaluate import evaluate, core
-from model import train_model,threshold
+from src.official.evaluate import evaluate, core
+from src.model import train_model,threshold
 from threadpoolctl import threadpool_limits
 
 def public():
-    d = pd.read_parquet('data/public.parquet')
-    return d.merge(pd.read_csv('data/folds.csv',dtype={'id':str}),validate='1:1',on='id')
+    d = pd.read_parquet('data/official/public.parquet')
+    return d.merge(pd.read_csv('data/processed/folds.csv',dtype={'id':str}),validate='1:1',on='id')
 
 def scores(matrices,judge,y,tr,idx):
     s = {}
@@ -46,9 +46,9 @@ def run(d,matrices,judge=None):
         res = evaluate(d,p,n_boot=0)
         metrics[name] = {k:v for k,v in res.items() if not k.startswith('by_')}
     print(pd.DataFrame(metrics).T.round(4).to_string(),flush=True)
-    preds.to_csv('results/oof.csv',index=False)
-    pd.DataFrame(metrics).T.rename_axis('method').to_csv('results/metrics.csv')
-    pd.DataFrame(thresholds,columns=['method','fold','threshold']).to_csv('results/thresholds.csv',index=False)
+    preds.to_csv('data/predictions/oof.csv',index=False)
+    pd.DataFrame(metrics).T.rename_axis('method').to_csv('reports/training/metrics.csv')
+    pd.DataFrame(thresholds,columns=['method','fold','threshold']).to_csv('reports/training/thresholds.csv',index=False)
     for gen in sorted(set(d.generator)-{'human'}):
         unseen = (d.generator==gen).values
         banned = d.group_id.isin(d.loc[unseen,'group_id']).values
@@ -64,7 +64,7 @@ def run(d,matrices,judge=None):
             logo.append(dict(generator=gen,method=name,n_llm=unseen.sum(),n_human=test.sum()-unseen.sum(),
                              **core(y[test],z,(z>=t).astype(int))))
         print('held out:',gen,flush=True)
-    pd.DataFrame(logo).to_csv('results/logo.csv',index=False)
+    pd.DataFrame(logo).to_csv('reports/robustness/logo.csv',index=False)
     return preds
 
 def fit_final(d,matrices,preds):
@@ -77,18 +77,18 @@ def fit_final(d,matrices,preds):
     print('threshold',t)
 
 def matrices_for(d,neural):
-    x = {'style':np.load('cache/style.npy'),'tfidf':sparse.load_npz('cache/char.npz')}
+    x = {'style':np.load('data/cache/style.npy'),'tfidf':sparse.load_npz('data/cache/char.npz')}
     judge = None
     if neural:
-        z = np.load('cache/e5.npz')
+        z = np.load('data/cache/e5.npz')
         assert (z['id']==d.id.to_numpy()).all()
         x['e5'] = z['x']
-        judge = pd.read_csv('cache/judge.csv',dtype={'id':str}).set_index('id').loc[d.id].score.to_numpy()
+        judge = pd.read_csv('data/cache/judge.csv',dtype={'id':str}).set_index('id').loc[d.id].score.to_numpy()
     return x,judge
 
 if __name__=='__main__':
     with threadpool_limits(2):
         d = public()
-        x,j = matrices_for(d,Path('cache/judge.csv').exists())
+        x,j = matrices_for(d,True)
         preds = run(d,x,j)
         fit_final(d,x,preds)

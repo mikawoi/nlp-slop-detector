@@ -5,8 +5,8 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold
 from threadpoolctl import threadpool_limits
-from evaluate import core
-from model import features, threshold, train_model
+from src.official.evaluate import core
+from src.model import features, threshold, train_model
 
 def markers(text):
     return [int(bool(re.search(p,text))) for p in
@@ -18,7 +18,7 @@ def plain(s):
     return ' '.join(s.split())
 
 def control():
-    pairs = pd.read_parquet('data/pairs.parquet')
+    pairs = pd.read_parquet('data/processed/pairs.parquet')
     print('Заголовки, списки, жирный шрифт на всех парах')
     for col in ['human','generated']:
         print(col,np.array(pairs[col].map(markers).tolist()).sum(axis=0))
@@ -43,7 +43,7 @@ def control():
     assert (d.groupby('group_id').cv.nunique()==1).all()
     assert d.groupby('group_id').label.sum().eq(1).all()
     d['split'] = np.select([d.cv==0,d.cv==1],['test','val'],default='train')
-    d.to_parquet('data/controlled.parquet',index=False)
+    d.to_parquet('data/processed/controlled.parquet',index=False)
     print(pd.crosstab(d.split,d.lang))
     print(d[d.label==1].generator.value_counts())
     raw = p.set_index('group_id')
@@ -72,7 +72,7 @@ def control():
             m = np.ones(len(d),dtype=bool) if lang=='all' else d.lang==lang
             res.append(dict(method=name,lang=lang,n=m.sum(),**core(y[m],s[m],pred[m])))
     table = pd.DataFrame(res)
-    table.to_csv('results/pair_control.csv',index=False)
+    table.to_csv('reports/training/pair_control.csv',index=False)
     print(table.round(3).to_string(index=False))
 
 if __name__=='__main__':
