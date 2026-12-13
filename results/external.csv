@@ -1,0 +1,5 @@
+source,n,flagged,rate
+BeIR/scifact,100,73,0.73
+allenai/sciq,86,14,0.16279069767441862
+fancyzhx/ag_news,94,1,0.010638297872340425
+rajpurkar/squad,100,5,0.05
