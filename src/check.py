@@ -21,6 +21,13 @@ def run():
     with TemporaryDirectory() as tmp:
         f = Path(tmp)/'input.jsonl'
         d[['id','text']].to_json(f,orient='records',lines=True,force_ascii=False)
+        sample = d.sample(n=3000,random_state=42)
+        bench = Path(tmp)/'bench.jsonl'
+        sample[['id','text']].to_json(bench,orient='records',lines=True,force_ascii=False)
+        start = time.perf_counter()
+        call('predict.py','--input',bench,'--output',Path(tmp)/'bench.csv')
+        print('3000 docs, seconds:',round(time.perf_counter()-start,2),flush=True)
+        validate(Path(tmp)/'bench.csv', sample.id.tolist())
         start = time.perf_counter()
         call('predict.py','--input',f,'--output','data/predictions/full.csv')
         print('public, seconds:',round(time.perf_counter()-start,2),flush=True)

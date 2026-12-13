@@ -26,12 +26,15 @@ python predict.py --input data/demo.jsonl --output predictions.csv
 shasum -a 256 -c SHA256SUMS
 python -m src.check
 python -m src.verify_tables
+python src/official/evaluate.py --labels data/official/public.parquet --predictions data/predictions/full.csv
 python src/official/evaluate.py --labels data/official/public.parquet --predictions data/predictions/oof_blend.csv
 ```
 
-[check.py](../src/check.py) запускает модель на примере организаторов и дважды на всех 4 113 страницах. Сверяет ID, порядок, конечность оценок, совпадение меток и разницу оценок до 0,001. Отдельно проверяет восемь случаев, включая пустую строку, Unicode и текст из 650 000 символов.
+Сначала смотрю, что команда вообще выдаёт нужный CSV. Для этого [check.py](../src/check.py) запускает модель на примере организаторов, затем на 3 000 случайных страницах (seed 42) и дважды на всех 4 113 страницах. Скрипт сверяет ID, порядок, конечность оценок, совпадение меток и разницу оценок до 0,001. Отдельно проверяет восемь случаев, включая пустую строку, Unicode и текст из 650 000 символов.
 
-[verify_tables.py](../src/verify_tables.py) заново считает метрики через [официальный скрипт](../src/official/evaluate.py) и сверяет их с таблицами. Для интервалов использует группы хостов и похожих страниц. При вызове скрипта напрямую без `group_id` группой считается ID.
+У двух последних команд разные задачи. На `full.csv` проверяю только совместимость с официальным скриптом. Эти страницы финальная модель уже видела. Для цифр из отчёта нужен `oof_blend.csv`.
+
+[verify_tables.py](../src/verify_tables.py) сверяет все строки `cc_share.csv` с сохранёнными прогнозами, проверяет результаты для тем и редактур, заново считает метрики через [официальный скрипт](../src/official/evaluate.py) и сверяет их с таблицами. Для интервалов использует группы хостов и похожих страниц. При вызове скрипта напрямую без `group_id` группой считается ID.
 
 | Файл в `data/predictions/` | Что проверяем |
 |---|---|
@@ -49,6 +52,7 @@ python -m src.prepare
 python -m src.train
 python -m src.research
 python -m src.pair_control
+python -m src.controls
 python -m src.shares
 python -m src.verify_tables
 python -m src.check
@@ -60,8 +64,13 @@ python -m src.figures
 | Группы и признаки | [prepare](../src/prepare.py), [split](../src/split.py), [model](../src/model.py) | Пять частей, seed 42 |
 | Обучение и пороги | [train](../src/train.py) | [Метрики](../reports/training/metrics.csv) и [проверка новых генераторов](../reports/robustness/logo.csv) |
 | Пары и ошибки | [research](../src/research.py), [pair_control](../src/pair_control.py) | [Контроль разметки](../reports/training/pair_control.csv) и [срезы](../reports/robustness/slices.csv) |
+| Тема и длина фрагментов | [controls](../src/controls.py) | [Классификатор по теме](../reports/training/topic_control.csv) и [повторный пересказ](../reports/robustness/edit_control.csv) |
 | Доли по годам | [shares](../src/shares.py) | [Языки и хосты](../reports/prevalence/cc_share.csv), [темы](../reports/prevalence/cc_topics.csv) |
 | Графики | [figures](../src/figures.py) | [Три PNG](../reports/figures/) из агрегированных таблиц. Этот этап доступен и в клоне без архива. |
+
+### Как разделил ранние страницы FineWeb
+
+В [shares.py](../src/shares.py) беру первые восемь шестнадцатеричных цифр SHA-256 хоста и делю полученное число на 10. У хостов первого доступного года остатки 0–3 идут в обучение, 4–6 в оценку ложных срабатываний. Все такие хосты убираю из расчёта доли за все годы. Для оценки полноты беру отложенные генерации из public.
 
 ## Повторный сбор данных
 

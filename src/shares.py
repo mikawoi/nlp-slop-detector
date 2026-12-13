@@ -24,7 +24,7 @@ def interval(hit,n,fp,neg,tp,pos):
     if t0<=f1: return 0.,1.
     return estimate(q0,f1,t1),estimate(q1,f0,t0)
 
-def make_shares(cc,cal):
+def make_shares(cc,cal,save=True):
     rows,counts = [],[]
     for lang,a in cc.groupby('lang'):
         h = cal[(cal.lang==lang)&(cal.label==0)]
@@ -41,7 +41,8 @@ def make_shares(cc,cal):
                 q = hit/n
                 lo,hi = interval(hit,n,fp,len(h),tp,len(g))
                 rows.append([year,lang,domain,n,q,estimate(q,fpr,tpr),lo,hi])
-    pd.DataFrame(counts,columns='lang fp neg tp pos fpr tpr'.split()).to_csv('reports/prevalence/calibration.csv',index=False)
+    if save:
+        pd.DataFrame(counts,columns='lang fp neg tp pos fpr tpr'.split()).to_csv('reports/prevalence/calibration.csv',index=False)
     return pd.DataFrame(rows,columns='year lang domain n_docs raw_share corrected_share ci_low ci_high'.split())
 
 def initial(d,cc):

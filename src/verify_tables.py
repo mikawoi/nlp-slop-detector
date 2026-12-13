@@ -30,6 +30,18 @@ def verify():
         assert (a.ci_low>=0).all() and (a.ci_high<=1).all()
         assert a.corrected_share.between(a.ci_low,a.ci_high).all()
         print(path, a[a.domain!='ALL'].groupby('lang').domain.nunique().to_dict())
+    from src.controls import topics, edits
+    from src.shares import make_shares
+    for func, path in [(topics, 'reports/training/topic_control.csv'),
+                       (edits, 'reports/robustness/edit_control.csv')]:
+        saved = pd.read_csv(path)
+        pd.testing.assert_frame_equal(saved, func(save=False), check_dtype=False, atol=1e-8)
+    cc = pd.read_parquet('data/predictions/cc_pred.parquet')
+    cal = pd.read_csv('data/predictions/cal_pred.csv', dtype={'id': str})
+    expected = make_shares(cc, cal, save=False)
+    pd.testing.assert_frame_equal(pd.read_csv('reports/prevalence/cc_share.csv'), expected,
+                                  check_dtype=False, atol=1e-8)
+    print('Проверил темы, перефразирование и все строки cc_share.csv')
     print('OK')
 
 if __name__=='__main__':
